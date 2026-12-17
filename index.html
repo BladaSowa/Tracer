@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101713">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Supplements">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Supplement Tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#101713;--panel:#19231d;--muted:#a1b0a5;--green:#a8e6b5;--line:#2c3b31}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#17251c,#0d120f 55%);color:#f3f7f3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;padding:env(safe-area-inset-top) 18px env(safe-area-inset-bottom)}
+main{max-width:520px;margin:0 auto;padding:24px 0 34px}.top{display:flex;justify-content:space-between;align-items:center;margin:10px 0 28px}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--muted);font-weight:700}.date{color:var(--muted);font-size:13px;margin-top:7px}h1{font-size:28px;letter-spacing:-.8px;margin:6px 0 0}.count{border:1px solid var(--line);border-radius:16px;padding:10px 13px;color:var(--green);font-weight:700}
+.card{background:rgba(25,35,29,.94);border:1px solid var(--line);border-radius:22px;padding:19px;margin-bottom:15px;box-shadow:0 12px 35px #0003}.progress-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.progress-head strong{font-size:14px}.progress-head span{font-size:13px;color:var(--muted)}.track{height:8px;background:#34443a;border-radius:20px;overflow:hidden}.bar{height:100%;width:0;background:var(--green);border-radius:20px;transition:width .2s}
+.item{display:flex;align-items:center;gap:14px;padding:16px 2px;border-bottom:1px solid var(--line)}.item:last-child{border:0;padding-bottom:3px}.symbol{width:43px;height:43px;border-radius:14px;background:#26372b;display:grid;place-items:center;font-size:20px}.details{flex:1}.name{font-weight:650;font-size:16px}.hint{font-size:12px;color:var(--muted);margin-top:5px}.check{width:28px;height:28px;border:1.5px solid #718477;border-radius:9px;background:transparent;color:#102016;font-size:17px;font-weight:800;display:grid;place-items:center;padding:0}.check.done{background:var(--green);border-color:var(--green)}
+.section-title{font-size:12px;letter-spacing:1.5px;color:var(--muted);font-weight:700;margin:22px 2px 12px}.history-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}.history-row:last-child{border:0}.history-row span:last-child{color:var(--green)}.actions{display:flex;gap:10px;margin-top:15px}.btn{flex:1;border:1px solid var(--line);background:#202d24;color:#eaf3ec;border-radius:13px;padding:12px;font-weight:600;font-size:13px}.note{font-size:11px;line-height:1.5;color:var(--muted);margin:18px 3px 0}.complete{color:var(--green);font-size:13px;margin-top:12px;min-height:18px}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div><div class="eyebrow">CODZIENNA RUTYNA</div><h1>Supplement tracker</h1><div class="date" id="today"></div></div><div class="count" id="count">0 / 4</div></div>
+ <section class="card">
+  <div class="progress-head"><strong>Dzisiejszy postęp</strong><span id="percent">0%</span></div>
+  <div class="track"><div class="bar" id="bar"></div></div>
+  <div class="complete" id="complete"></div>
+ </section>
+ <div class="section-title">TWOJE SUPLEMENTY</div>
+ <section class="card" id="items"></section>
+ <div class="section-title">OSTATNIE 7 DNI</div>
+ <section class="card" id="history"></section>
+ <div class="actions"><button class="btn" id="reset">Resetuj dzisiaj</button><button class="btn" id="export">Eksportuj historię</button></div>
+ <p class="note">Tracker służy do odhaczania przyjętych suplementów, nie ustala dawek. Ashwagandhę skonsultuj z lekarzem, szczególnie przy problemach z tarczycą. Przy K2 sprawdź dokładną formę na etykiecie preparatu.</p>
+</main>
+<script>
+const supplements=[
+ {id:"ashwa",name:"Ashwagandha",hint:"Pora zgodnie z etykietą",icon:"🌿"},
+ {id:"creatine",name:"Kreatyna",hint:"Codziennie, pora według preferencji",icon:"💪"},
+ {id:"zinc",name:"Cynk",hint:"Zgodnie z dawką na opakowaniu",icon:"⚡"},
+ {id:"k2",name:"Witamina K2",hint:"Z posiłkiem; sprawdź formę preparatu",icon:"☀️"}
+];
+const key="supplement-tracker-v1";
+const dateKey=()=>new Date().toLocaleDateString("en-CA");
+function load(){try{return JSON.parse(localStorage.getItem(key))||{days:{}}}catch(e){return {days:{}}}}
+let data=load();
+function save(){localStorage.setItem(key,JSON.stringify(data))}
+function todayData(){const k=dateKey();if(!data.days[k])data.days[k]=[];return data.days[k]}
+function render(){
+ const k=dateKey(), done=todayData(), n=done.length;
+ document.getElementById("today").textContent=new Date().toLocaleDateString("pl-PL",{weekday:"long",day:"numeric",month:"long"});
+ document.getElementById("count").textContent=`${n} / 4`;
+ document.getElementById("percent").textContent=`${Math.round(n/4*100)}%`;
+ document.getElementById("bar").style.width=`${n/4*100}%`;
+ document.getElementById("complete").textContent=n===4?"Komplet! Wszystkie pozycje odhaczone.":"";
+ document.getElementById("items").innerHTML=supplements.map(s=>`<div class="item"><div class="symbol">${s.icon}</div><div class="details"><div class="name">${s.name}</div><div class="hint">${s.hint}</div></div><button class="check ${done.includes(s.id)?"done":""}" aria-label="Odhacz ${s.name}" data-id="${s.id}">${done.includes(s.id)?"✓":""}</button></div>`).join("");
+ document.querySelectorAll(".check").forEach(b=>b.addEventListener("click",()=>{const a=todayData(),id=b.dataset.id;data.days[k]=a.includes(id)?a.filter(x=>x!==id):[...a,id];save();render()}));
+ const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return d.toLocaleDateString("en-CA")}).reverse();
+ document.getElementById("history").innerHTML=days.map(d=>{const c=(data.days[d]||[]).length;const label=d===k?"Dzisiaj":new Date(d+"T12:00:00").toLocaleDateString("pl-PL",{weekday:"short",day:"numeric",month:"short"});return `<div class="history-row"><span>${label}</span><span>${c}/4 · ${Math.round(c/4*100)}%</span></div>`}).join("");
+}
+document.getElementById("reset").addEventListener("click",()=>{if(confirm("Wyczyścić dzisiejsze odhaczenia?")){data.days[dateKey()]=[];save();render()}});
+document.getElementById("export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="historia-suplementow.json";a.click();URL.revokeObjectURL(url)});
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+render();
+</script>
+</body></html>
